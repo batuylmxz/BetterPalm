@@ -1,4 +1,5 @@
 # BetterPalm
+<img width="1792" height="896" alt="betterpalm" src="https://github.com/user-attachments/assets/44c28e99-1e28-4739-9c0a-18a2ec18f0a4" />
 
 BetterPalm is a tiny, free and open-source palm rejection helper for Windows 11 touch + pen 2-in-1 devices (for example MPP 2.0 pens). When the pen comes near the screen, BetterPalm switches the **touch screen** off. When the pen leaves, the touch screen comes back after a short, adjustable delay.
 

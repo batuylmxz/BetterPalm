@@ -1,0 +1,87 @@
+name: Build BetterPalm
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow
+        run: python -m pip install --upgrade pillow
+
+      # Icons are generated here so no binary files ever need to be uploaded by hand.
+      - name: Generate app icons
+        shell: python
+        run: |
+          import os
+          from PIL import Image, ImageDraw
+
+          OUT = "src-tauri/icons"
+          os.makedirs(OUT, exist_ok=True)
+
+          def render(size):
+              s = size * 4  # supersample for crisp edges
+              img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+              d = ImageDraw.Draw(img)
+              pad = int(s * 0.04)
+              d.rounded_rectangle(
+                  [pad, pad, s - pad - 1, s - pad - 1],
+                  radius=int(s * 0.22),
+                  fill=(10, 10, 10, 255),
+                  outline=(42, 42, 42, 255),
+                  width=max(2, s // 64),
+              )
+              c = s / 2
+              ring_r = s * 0.27
+              d.ellipse(
+                  [c - ring_r, c - ring_r, c + ring_r, c + ring_r],
+                  outline=(237, 237, 237, 255),
+                  width=max(3, int(s * 0.055)),
+              )
+              dot_r = s * 0.085
+              d.ellipse([c - dot_r, c - dot_r, c + dot_r, c + dot_r], fill=(52, 211, 153, 255))
+              return img.resize((size, size), Image.Resampling.LANCZOS)
+
+          render(32).save(OUT + "/32x32.png")
+          render(128).save(OUT + "/128x128.png")
+          render(256).save(OUT + "/128x128@2x.png")
+          render(512).save(OUT + "/icon.png")
+          render(256).save(
+              OUT + "/icon.ico",
+              format="ICO",
+              sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
+          )
+          print("Icons written:", sorted(os.listdir(OUT)))
+
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build BetterPalm.exe
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml
+
+      - name: Upload BetterPalm.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: BetterPalm-windows-x64
+          path: src-tauri/target/release/BetterPalm.exe
+          if-no-files-found: error
+          retention-days: 30

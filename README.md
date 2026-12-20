@@ -82,5 +82,3 @@ The workflow in `.github/workflows/build.yml` runs on `windows-latest`. It gener
 
 MIT.
 
-
-Made with Claude.

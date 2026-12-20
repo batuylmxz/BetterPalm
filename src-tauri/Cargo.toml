@@ -1,0 +1,45 @@
+[package]
+name = "betterpalm"
+version = "1.0.0"
+description = "BetterPalm - pen-aware palm rejection for Windows 2-in-1 devices"
+edition = "2021"
+license = "MIT"
+
+[[bin]]
+name = "BetterPalm"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemInformation",
+    "Win32_UI_Input",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[features]
+# Embeds ui/index.html into the exe so a plain `cargo build --release` works.
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+# NOTE: panic = "abort" is intentionally NOT used. The fail-safe that re-enables
+# the touch screen after a panic relies on the panic hook and Drop running.

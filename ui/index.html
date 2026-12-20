@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BetterPalm</title>
+<style>
+  :root {
+    --bg: #000000;
+    --card: #0e0e0e;
+    --card-hi: #141414;
+    --line: #222222;
+    --line-hi: #333333;
+    --text: #ededed;
+    --muted: #8a8a8a;
+    --dim: #5c5c5c;
+    --green: #34d399;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --gray: #6b7280;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.35 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: default;
+  }
+  button { font: inherit; color: inherit; }
+
+  .app { height: 100%; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); }
+
+  /* Title bar */
+  .titlebar {
+    height: 40px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding-left: 14px; border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; pointer-events: none; }
+  .brand * { pointer-events: none; }
+  .logo { width: 16px; height: 16px; border-radius: 5px; border: 1px solid #2a2a2a; background: #0a0a0a; position: relative; }
+  .logo::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; border: 1.5px solid #ededed; }
+  .name { font-weight: 600; letter-spacing: .2px; }
+  .chip {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted);
+    padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--card);
+  }
+  .win-btns { display: flex; height: 100%; }
+  .win-btns button {
+    width: 46px; height: 100%; border: 0; background: transparent; color: var(--muted);
+    display: grid; place-items: center; cursor: default; transition: background .15s, color .15s;
+  }
+  .win-btns button:hover { background: #161616; color: var(--text); }
+  .win-btns button.close:hover { background: #c42b1c; color: #fff; }
+
+  /* Status dots */
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray); flex: none; transition: background .25s, box-shadow .25s; }
+  .dot.green { background: var(--green); box-shadow: 0 0 10px 1px rgba(52, 211, 153, .55); }
+  .dot.red   { background: var(--red);   box-shadow: 0 0 10px 1px rgba(248, 113, 113, .55); }
+  .dot.amber { background: var(--amber); box-shadow: 0 0 10px 1px rgba(251, 191, 36, .5); }
+  .dot.gray  { background: var(--gray);  box-shadow: none; }
+
+  /* Layout */
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; transition: border-color .2s, background .2s; }
+  .card:hover { border-color: var(--line-hi); }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { padding: 10px 12px; height: 62px; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+  .stat-val { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+
+  .device { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 38px; color: var(--muted); font-size: 12px; background: var(--card-hi); }
+  .device span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .device.warn { color: var(--amber); }
+
+  .list { padding: 0 12px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; height: 46px; border-bottom: 1px solid var(--line); }
+  .toggle-row:last-child { border-bottom: 0; }
+  .toggle-title { font-weight: 600; }
+  .toggle-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .switch { position: relative; width: 40px; height: 22px; flex: none; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+  .slider { position: absolute; inset: 0; border-radius: 999px; background: #1a1a1a; border: 1px solid var(--line-hi); transition: background .2s, border-color .2s; }
+  .slider::before {
+    content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: #8a8a8a; transition: transform .2s var(--ease), background .2s;
+  }
+  .switch input:checked + .slider { background: #ededed; border-color: #ededed; }
+  .switch input:checked + .slider::before { transform: translateX(18px); background: #000; }
+  .switch input:focus-visible + .slider { outline: 2px solid #555; outline-offset: 2px; }
+
+  .deb { padding: 12px; }
+  .deb-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .deb-head b { font-weight: 600; }
+  .deb-head span { color: var(--muted); font-size: 11px; }
+  .seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 4px; background: #0a0a0a; border: 1px solid var(--line); border-radius: 12px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); height: 30px; border-radius: 8px; cursor: pointer; font-weight: 500; transition: background .15s, color .15s; }
+  .seg button:hover { color: var(--text); background: #141414; }
+  .seg button.active { background: #ededed; color: #000; font-weight: 600; }
+
+  .cta {
+    height: 44px; border-radius: 12px; border: 1px solid #ededed; background: #ededed; color: #000;
+    font-weight: 600; cursor: pointer; transition: transform .1s, background .15s, box-shadow .2s;
+  }
+  .cta:hover { background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .06); }
+  .cta:active { transform: scale(.985); }
+
+  footer { flex: none; display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 14px; border-top: 1px solid var(--line); margin-top: 12px; color: var(--muted); font-size: 12px; }
+  kbd { font: 11px "Segoe UI Variable", "Segoe UI", sans-serif; color: var(--text); background: var(--card-hi); border: 1px solid var(--line-hi); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; }
+  .links { display: flex; gap: 14px; }
+  .link { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px 0; transition: color .15s; }
+  .link:hover { color: var(--text); }
+  .link.danger:hover, .link.danger.armed { color: var(--red); }
+  .warn-line { color: var(--amber); font-size: 11px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 58px; transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+    background: #1a1a1a; border: 1px solid var(--line-hi); color: var(--text); padding: 8px 12px; border-radius: 10px;
+    font-size: 12px; transition: opacity .2s, transform .2s var(--ease); max-width: 380px;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="brand">
+      <span class="logo"></span>
+      <span class="name">BetterPalm</span>
+      <span class="chip"><i class="dot gray" id="hdrDot"></i><span id="hdrText">Starting...</span></span>
+    </div>
+    <div class="win-btns">
+      <button id="btnMin" aria-label="Minimize" title="Minimize">
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" stroke-width="1"/></svg>
+      </button>
+      <button id="btnClose" class="close" aria-label="Close" title="Close (BetterPalm keeps running in the tray)">
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="row2">
+      <div class="card stat">
+        <div class="stat-label">Pen</div>
+        <div class="stat-val"><i class="dot gray" id="penDot"></i><span id="penText">Out of Range</span></div>
+      </div>
+      <div class="card stat">
+        <div class="stat-label">Touch Screen</div>
+        <div class="stat-val"><i class="dot gray" id="touchDot"></i><span id="touchText">Enabled</span></div>
+      </div>
+    </section>
+
+    <section class="card device" id="deviceLine">
+      <i class="dot gray" id="devDot"></i>
+      <span id="deviceText">Detecting touch screen...</span>
+    </section>
+
+    <section class="card list">
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">Test Mode</div>
+          <div class="toggle-sub">Detect only - touch is never disabled</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="tgTest" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">Paused</div>
+          <div class="toggle-sub">Temporarily suspend palm rejection</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="tgPause" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">Launch at Startup</div>
+          <div class="toggle-sub">Starts silently in the tray at sign-in</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="tgStart" /><span class="slider"></span></label>
+      </div>
+    </section>
+
+    <section class="card deb">
+      <div class="deb-head"><b>Debounce delay</b><span>time before touch comes back (ms)</span></div>
+      <div class="seg" id="seg"></div>
+    </section>
+
+    <button class="cta" id="btnEnable">Enable Touch Now</button>
+  </main>
+
+  <footer>
+    <div>
+      <span>Emergency hotkey&nbsp; <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd></span>
+      <div class="warn-line" id="warnLine" style="display:none"></div>
+    </div>
+    <div class="links">
+      <button class="link" id="btnLog">View Log</button>
+      <button class="link danger" id="btnQuit">Quit BetterPalm</button>
+    </div>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var T = window.__TAURI__;
+  var CHOICES = [50, 100, 250, 500, 1000, 1500];
+  var $ = function (id) { return document.getElementById(id); };
+  var quitArmed = false, quitTimer = null, toastTimer = null;
+
+  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  if (!T || !T.core) {
+    document.body.innerHTML = '<p style="padding:24px;color:#8a8a8a">BetterPalm UI must be opened from the BetterPalm app.</p>';
+    return;
+  }
+
+  function invoke(cmd, args) { return T.core.invoke(cmd, args || {}); }
+
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3500);
+  }
+
+  function setDot(el, color) { el.className = "dot " + color; }
+
+  function render(s) {
+    if (!s) { return; }
+
+    // Header chip
+    var chip = s.touchDisabled ? ["red", "Touch disabled"]
+             : s.paused        ? ["gray", "Paused"]
+             : s.testMode      ? ["amber", "Test mode"]
+             :                   ["green", "Active"];
+    setDot($("hdrDot"), chip[0]);
+    $("hdrText").textContent = chip[1];
+
+    // Pen card
+    setDot($("penDot"), s.penInRange ? "red" : "gray");
+    $("penText").textContent = s.penInRange ? "In Range" : "Out of Range";
+
+    // Touch card
+    setDot($("touchDot"), s.touchDisabled ? "red" : "green");
+    $("touchText").textContent = s.touchDisabled ? "Disabled" : "Enabled";
+
+    // Detected device line
+    $("deviceText").textContent = s.deviceSummary || "Detecting touch screen...";
+    $("deviceLine").className = "card device" + (s.devicesFound ? "" : " warn");
+    setDot($("devDot"), s.devicesFound ? "green" : "amber");
+
+    // Toggles
+    $("tgTest").checked = !!s.testMode;
+    $("tgPause").checked = !!s.paused;
+    $("tgStart").checked = !!s.autostart;
+
+    // Debounce pills
+    var btns = $("seg").children;
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", Number(btns[i].getAttribute("data-ms")) === s.debounceMs);
+    }
+
+    // Footer warnings
+    var warn = [];
+    if (!s.hotkeyOk) { warn.push("Hotkey unavailable"); }
+    if (!s.rawInputOk) { warn.push("Pen signal unavailable"); }
+    var wl = $("warnLine");
+    wl.style.display = warn.length ? "block" : "none";
+    wl.textContent = warn.join(" - ");
+  }
+
+  function call(cmd, args) {
+    return invoke(cmd, args).then(render).catch(function (e) {
+      toast(String(e));
+      return invoke("get_state").then(render);
+    });
+  }
+
+  // Segmented debounce control
+  CHOICES.forEach(function (ms) {
+    var b = document.createElement("button");
+    b.textContent = String(ms);
+    b.setAttribute("data-ms", String(ms));
+    b.title = ms + " ms";
+    b.addEventListener("click", function () { call("set_debounce", { ms: ms }); });
+    $("seg").appendChild(b);
+  });
+
+  $("tgTest").addEventListener("change", function (e) { call("set_test_mode", { enabled: e.target.checked }); });
+  $("tgPause").addEventListener("change", function (e) { call("set_paused", { paused: e.target.checked }); });
+  $("tgStart").addEventListener("change", function (e) { call("set_autostart", { enabled: e.target.checked }); });
+  $("btnEnable").addEventListener("click", function () { call("enable_touch_now"); });
+  $("btnLog").addEventListener("click", function () { invoke("open_log_file"); });
+
+  $("btnMin").addEventListener("click", function () { invoke("window_minimize"); });
+  $("btnClose").addEventListener("click", function () { invoke("window_close"); });
+
+  // Two-step quit so palm rejection is not stopped by an accidental click.
+  $("btnQuit").addEventListener("click", function () {
+    var b = $("btnQuit");
+    if (!quitArmed) {
+      quitArmed = true;
+      b.textContent = "Click again to quit";
+      b.classList.add("armed");
+      clearTimeout(quitTimer);
+      quitTimer = setTimeout(function () {
+        quitArmed = false;
+        b.textContent = "Quit BetterPalm";
+        b.classList.remove("armed");
+      }, 3000);
+    } else {
+      invoke("quit_app");
+    }
+  });
+
+  invoke("get_state").then(render);
+  T.event.listen("state", function (e) { render(e.payload); });
+})();
+</script>
+</body>
+</html>

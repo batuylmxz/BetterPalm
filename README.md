@@ -13,7 +13,7 @@ It runs in the system tray, with a sleek dark settings window that only exists w
 
 ## Download and install
 
-1. Open the **Actions** tab, select the latest successful run and download the **BetterPalm-windows-x64** artifact. Unzip it to get `BetterPalm.exe`.
+1. Open the **Actions** tab, select the latest successful run, scroll down and download the **BetterPalm-windows-x64** artifact. Unzip it to get `BetterPalm.exe`.
 2. Put `BetterPalm.exe` in a permanent folder and run it. Windows asks for administrator permission (required to switch a device off and on).
 
 The exe is portable: no installer, no extra runtime. It uses the Microsoft Edge WebView2 runtime that ships with Windows 11 for the settings window.
@@ -79,4 +79,7 @@ The workflow in `.github/workflows/build.yml` runs on `windows-latest`. It gener
 
 ## License
 
-MIT. Add a `LICENSE` file to the repository.
+MIT.
+
+
+Made with Claude.
